@@ -19,7 +19,7 @@ class StoreFuse_Bridge_Module_Categories extends StoreFuse_Bridge_Module {
             'permission_callback' => [ StoreFuse_Bridge_Auth::class, 'public_permission' ],
         ] );
 
-        register_rest_route( $this->namespace, '/categories/(?P<slug>[a-z0-9_-]+)', [
+        register_rest_route( $this->namespace, '/categories/(?P<slug>[^/]+)', [
             'methods'             => WP_REST_Server::READABLE,
             'callback'            => [ $this, 'get_category' ],
             'permission_callback' => [ StoreFuse_Bridge_Auth::class, 'public_permission' ],
@@ -115,7 +115,11 @@ class StoreFuse_Bridge_Module_Categories extends StoreFuse_Bridge_Module {
         }
 
         $term = get_term_by( 'slug', $slug, 'product_cat' );
-        if ( ! $term ) {
+        if ( $term ) {
+            $id = StoreFuse_Bridge_Multilingual::object_id( (int) $term->term_id, 'product_cat' );
+            $term = $id ? get_term( $id, 'product_cat' ) : false;
+        }
+        if ( ! $term || is_wp_error( $term ) ) {
             return StoreFuse_Bridge_Errors::category_not_found();
         }
 
@@ -171,7 +175,6 @@ class StoreFuse_Bridge_Module_Categories extends StoreFuse_Bridge_Module {
     }
 
     private function uncategorized_id(): int {
-        $term = get_term_by( 'slug', 'uncategorized', 'product_cat' );
-        return $term ? (int) $term->term_id : 0;
+        return StoreFuse_Bridge_Multilingual::object_id( (int) get_option( 'default_product_cat', 0 ), 'product_cat' );
     }
 }

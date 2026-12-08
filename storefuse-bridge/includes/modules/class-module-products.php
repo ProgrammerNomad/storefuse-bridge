@@ -12,9 +12,6 @@ class StoreFuse_Bridge_Module_Products extends StoreFuse_Bridge_Module {
 
     protected string $id = 'products';
 
-    /** @var int[]|null */
-    private static ?array $on_sale_ids_cache = null;
-
     public function register_routes(): void {
 
         register_rest_route( $this->namespace, '/products', [
@@ -24,7 +21,7 @@ class StoreFuse_Bridge_Module_Products extends StoreFuse_Bridge_Module {
             'args'                => $this->collection_params(),
         ] );
 
-        register_rest_route( $this->namespace, '/products/(?P<slug>[a-z0-9_-]+)', [
+        register_rest_route( $this->namespace, '/products/(?P<slug>[^/]+)', [
             'methods'             => WP_REST_Server::READABLE,
             'callback'            => [ $this, 'get_product' ],
             'permission_callback' => [ StoreFuse_Bridge_Auth::class, 'public_permission' ],
@@ -37,7 +34,7 @@ class StoreFuse_Bridge_Module_Products extends StoreFuse_Bridge_Module {
             ],
         ] );
 
-        register_rest_route( $this->namespace, '/products/(?P<slug>[a-z0-9_-]+)/notify', [
+        register_rest_route( $this->namespace, '/products/(?P<slug>[^/]+)/notify', [
             'methods'             => WP_REST_Server::CREATABLE,
             'callback'            => [ $this, 'notify_signup' ],
             'permission_callback' => [ StoreFuse_Bridge_Auth::class, 'public_permission' ],
@@ -147,7 +144,7 @@ class StoreFuse_Bridge_Module_Products extends StoreFuse_Bridge_Module {
             );
         }
 
-        $post = get_page_by_path( $slug, OBJECT, 'product' );
+        $post = StoreFuse_Bridge_Multilingual::product_by_slug( $slug );
         if ( ! $post ) {
             return StoreFuse_Bridge_Errors::product_not_found();
         }
@@ -158,9 +155,13 @@ class StoreFuse_Bridge_Module_Products extends StoreFuse_Bridge_Module {
         }
 
         $data = StoreFuse_Bridge_Format::product( $product );
+        if ( StoreFuse_Bridge_Multilingual::current_language() !== null ) {
+            $data['language'] = StoreFuse_Bridge_Multilingual::current_language();
+            $data['translations'] = (object) StoreFuse_Bridge_Multilingual::product_translations( $product->get_id() );
+        }
 
         // Related products (up to 6, compact shape)
-        $related_ids = array_slice( wc_get_related_products( $product->get_id(), 6 ), 0, 6 );
+        $related_ids = array_slice( StoreFuse_Bridge_Multilingual::product_ids( wc_get_related_products( $product->get_id(), 6 ) ), 0, 6 );
         $related     = [];
         foreach ( $related_ids as $id ) {
             $rel = wc_get_product( $id );
@@ -276,6 +277,7 @@ class StoreFuse_Bridge_Module_Products extends StoreFuse_Bridge_Module {
         $order       = strtoupper( sanitize_key( $params['order'] ?? 'DESC' ) ) === 'ASC' ? 'ASC' : 'DESC';
 
         $args = [
+            'suppress_filters' => false,
             'post_type'      => 'product',
             'post_status'    => 'publish',
             'posts_per_page' => $per_page,
@@ -287,7 +289,8 @@ class StoreFuse_Bridge_Module_Products extends StoreFuse_Bridge_Module {
         ];
 
         if ( ! empty( $params['include'] ) ) {
-            $args['post__in'] = array_slice( array_filter( array_map( 'absint', explode( ',', $params['include'] ) ) ), 0, 100 ) ?: [ 0 ];
+            $ids = array_slice( array_filter( array_map( 'absint', explode( ',', $params['include'] ) ) ), 0, 100 );
+            $args['post__in'] = StoreFuse_Bridge_Multilingual::product_ids( $ids ) ?: [ 0 ];
             $args['orderby'] = 'post__in';
         }
 
@@ -325,10 +328,7 @@ class StoreFuse_Bridge_Module_Products extends StoreFuse_Bridge_Module {
 
         // On sale
         if ( ! empty( $params['on_sale'] ) ) {
-            if ( self::$on_sale_ids_cache === null ) {
-                self::$on_sale_ids_cache = wc_get_product_ids_on_sale();
-            }
-            $sale_ids = ! empty( self::$on_sale_ids_cache ) ? self::$on_sale_ids_cache : [ 0 ];
+            $sale_ids = StoreFuse_Bridge_Multilingual::product_ids( wc_get_product_ids_on_sale() ) ?: [ 0 ];
             $args['post__in'] = isset( $args['post__in'] ) ? array_values( array_intersect( $args['post__in'], $sale_ids ) ) ?: [ 0 ] : $sale_ids;
         }
 

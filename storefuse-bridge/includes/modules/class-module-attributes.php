@@ -59,7 +59,7 @@ class StoreFuse_Bridge_Module_Attributes extends StoreFuse_Bridge_Module {
 
             $attributes[] = apply_filters( 'storefuse_bridge_attribute_data', [
                 'id'       => (int) $taxonomy->attribute_id,
-                'name'     => $taxonomy->attribute_label,
+                'name'     => wc_attribute_label( $slug ),
                 'slug'     => $taxonomy->attribute_name,
                 'type'     => $taxonomy->attribute_type,
                 'order_by' => $taxonomy->attribute_orderby,

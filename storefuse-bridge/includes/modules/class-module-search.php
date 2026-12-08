@@ -56,6 +56,7 @@ class StoreFuse_Bridge_Module_Search extends StoreFuse_Bridge_Module {
         }
 
         $query = new WP_Query( [
+            'suppress_filters' => false,
             'post_type'      => 'product',
             'post_status'    => 'publish',
             'posts_per_page' => $per_page,

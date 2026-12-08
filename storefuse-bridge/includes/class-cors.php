@@ -86,7 +86,7 @@ class StoreFuse_Bridge_Cors {
         }
 
         header(
-            'Access-Control-Expose-Headers: X-WP-Nonce, X-WC-Nonce, X-StoreFuse-Cart-Token, X-StoreFuse-Cache, X-StoreFuse-Bridge-Version'
+            'Access-Control-Expose-Headers: X-WP-Nonce, X-WC-Nonce, X-StoreFuse-Cart-Token, X-StoreFuse-Cache, X-StoreFuse-Bridge-Version, X-StoreFuse-Language'
         );
 
         if ( $origin_match ) {

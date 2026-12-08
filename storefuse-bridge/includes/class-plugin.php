@@ -32,6 +32,8 @@ final class StoreFuse_Bridge {
         StoreFuse_Bridge_Checkout_Handoff::init();
         StoreFuse_Bridge_Privacy::init();
         StoreFuse_Bridge_Cart_Session_Token::init();
+        StoreFuse_Bridge_Multilingual::init();
+        StoreFuse_Bridge_Multilingual_Strings::init();
         $this->load_modules();
         $this->register_hooks();
     }
@@ -128,7 +130,7 @@ final class StoreFuse_Bridge {
         // CORS for browser / SPA clients
         StoreFuse_Bridge_Cors::init();
 
-        add_filter( 'rest_pre_dispatch', [ $this, 'bootstrap_request_context' ], 5, 3 );
+        add_filter( 'rest_dispatch_request', [ $this, 'dispatch_request' ], 10, 4 );
 
         // Normalize all error responses from our namespace to the StoreFuse envelope.
         // This covers: WP_Error from permission_callback, WP core auth errors (rest_cookie_invalid_nonce),
@@ -176,6 +178,29 @@ final class StoreFuse_Bridge {
             self::set_request_context( StoreFuse_Bridge_Request_Context::from_request( $request ) );
         }
         return $result;
+    }
+
+    /** Run after REST validation and permission checks, with exception-safe context cleanup. */
+    public function dispatch_request( mixed $result, WP_REST_Request $request, string $route, array $handler ): mixed {
+        if ( $result !== null || ! str_starts_with( $request->get_route(), '/storefuse/v1/' ) ) {
+            return $result;
+        }
+        $language = StoreFuse_Bridge_Multilingual::supports( $request->get_route(), $request->get_method() )
+            ? StoreFuse_Bridge_Multilingual::resolve( $request->get_param( 'lang' ), StoreFuse_Bridge_Multilingual::discovery() )
+            : null;
+        return StoreFuse_Bridge_Multilingual::run( $language, function () use ( $request, $handler, $language ) {
+            $previous = self::$request_context;
+            try {
+                self::set_request_context( StoreFuse_Bridge_Request_Context::from_request( $request ) );
+                $response = rest_ensure_response( call_user_func( $handler['callback'], $request ) );
+                if ( $language !== null && $response instanceof WP_REST_Response ) {
+                    $response->header( 'X-StoreFuse-Language', $language );
+                }
+                return $response;
+            } finally {
+                self::$request_context = $previous;
+            }
+        } );
     }
 
     public function normalize_error_response(

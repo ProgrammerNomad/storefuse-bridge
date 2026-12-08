@@ -41,6 +41,10 @@ class StoreFuse_Bridge_Request_Context {
     // ── Helpers 
 
     private static function resolve_language(): string {
+        $resolved = StoreFuse_Bridge_Multilingual::current_language();
+        if ( $resolved !== null ) {
+            return $resolved;
+        }
         // WPML support
         if ( defined( 'ICL_LANGUAGE_CODE' ) ) {
             return (string) ICL_LANGUAGE_CODE;

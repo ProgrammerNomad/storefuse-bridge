@@ -41,7 +41,9 @@ class StoreFuse_Bridge_Settings {
      * @param array $values Flat or nested array of key => value pairs
      */
     public static function set( array $values ): void {
-        $settings = self::all();
+        // Initialize the raw cache, but never persist translated display values.
+        self::all();
+        $settings = self::$cache;
         foreach ( $values as $key => $value ) {
             $settings[ $key ] = $value;
         }
@@ -79,7 +81,8 @@ class StoreFuse_Bridge_Settings {
 
             self::$cache = $settings;
         }
-        return self::$cache;
+        return class_exists( 'StoreFuse_Bridge_Multilingual_Strings' )
+            ? StoreFuse_Bridge_Multilingual_Strings::settings( self::$cache ) : self::$cache;
     }
 
     /**

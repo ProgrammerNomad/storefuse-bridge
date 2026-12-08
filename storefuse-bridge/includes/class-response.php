@@ -105,7 +105,7 @@ class StoreFuse_Bridge_Response {
         if ( $inm && trim( $inm ) === $etag ) {
             $not_modified = new WP_REST_Response( null, 304 );
             $not_modified->header( 'ETag', $etag );
-            foreach ( [ 'Cache-Control', 'X-StoreFuse-Cache', 'X-StoreFuse-Bridge-Version', 'X-StoreFuse-API-Version' ] as $name ) {
+            foreach ( [ 'Cache-Control', 'X-StoreFuse-Cache', 'X-StoreFuse-Bridge-Version', 'X-StoreFuse-API-Version', 'X-StoreFuse-Language', 'Vary' ] as $name ) {
                 if ( isset( $headers[ $name ] ) ) {
                     $not_modified->header( $name, $headers[ $name ] );
                 }

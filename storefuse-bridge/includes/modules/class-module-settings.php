@@ -261,7 +261,11 @@ class StoreFuse_Bridge_Module_Settings extends StoreFuse_Bridge_Module {
             return [];
         }
 
-        $menu  = wp_get_nav_menu_object( $locations[ $location ] );
+        $menu_id = StoreFuse_Bridge_Multilingual::object_id( (int) $locations[ $location ], 'nav_menu' );
+        if ( ! $menu_id ) {
+            return [];
+        }
+        $menu  = wp_get_nav_menu_object( $menu_id );
         if ( ! $menu ) {
             return [];
         }
@@ -303,7 +307,7 @@ class StoreFuse_Bridge_Module_Settings extends StoreFuse_Bridge_Module {
         $result = [];
         foreach ( $terms as $term ) {
             // Skip the WooCommerce built-in "Uncategorized" term
-            if ( $term->slug === 'uncategorized' ) {
+            if ( (int) $term->term_id === StoreFuse_Bridge_Multilingual::object_id( (int) get_option( 'default_product_cat', 0 ), 'product_cat' ) ) {
                 continue;
             }
 
@@ -371,7 +375,10 @@ class StoreFuse_Bridge_Module_Settings extends StoreFuse_Bridge_Module {
 
         $result = [];
         foreach ( $parsed as $item ) {
-            $term_id = (int) $item['term_id'];
+            $term_id = StoreFuse_Bridge_Multilingual::object_id( (int) $item['term_id'], 'product_cat' );
+            if ( ! $term_id ) {
+                continue;
+            }
             $term    = get_term( $term_id, 'product_cat' );
             if ( ! $term || is_wp_error( $term ) ) {
                 continue;
@@ -397,16 +404,29 @@ class StoreFuse_Bridge_Module_Settings extends StoreFuse_Bridge_Module {
             'heading' => (string) ( $s['homepage_best_sellers_heading'] ?? 'Best Sellers' ),
             'source'  => (string) ( $s['homepage_best_sellers_source'] ?? 'best-selling' ),
             'count'   => (int) ( $s['homepage_best_sellers_count'] ?? 8 ),
-            'ids'     => array_values( array_filter( array_map( 'absint', explode( ',', (string) ( $s['homepage_best_sellers_ids'] ?? '' ) ) ) ) ),
+            'ids'     => StoreFuse_Bridge_Multilingual::product_ids( array_values( array_filter( array_map( 'absint', explode( ',', (string) ( $s['homepage_best_sellers_ids'] ?? '' ) ) ) ) ) ),
         ];
     }
 
     private function build_new_arrivals_section(): array {
         $s = StoreFuse_Bridge_Settings::all();
+        $category = sanitize_title( (string) ( $s['homepage_new_arrivals_category'] ?? '' ) );
+        $count = (int) ( $s['homepage_new_arrivals_count'] ?? 8 );
+        if ( $category !== '' && StoreFuse_Bridge_Multilingual::current_language() !== null ) {
+            $term = get_term_by( 'slug', $category, 'product_cat' );
+            $id = $term ? StoreFuse_Bridge_Multilingual::object_id( (int) $term->term_id, 'product_cat' ) : 0;
+            $translated = $id ? get_term( $id, 'product_cat' ) : null;
+            if ( $translated && ! is_wp_error( $translated ) ) {
+                $category = $translated->slug;
+            } else {
+                // Missing selected category must not broaden to the full catalog.
+                $count = 0;
+            }
+        }
         return [
             'heading'  => (string) ( $s['homepage_new_arrivals_heading'] ?? 'New Arrivals' ),
-            'count'    => (int) ( $s['homepage_new_arrivals_count'] ?? 8 ),
-            'category' => sanitize_title( (string) ( $s['homepage_new_arrivals_category'] ?? '' ) ),
+            'count'    => $count,
+            'category' => $category,
         ];
     }
 

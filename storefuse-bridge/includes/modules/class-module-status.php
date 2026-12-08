@@ -40,6 +40,7 @@ class StoreFuse_Bridge_Module_Status extends StoreFuse_Bridge_Module {
             'features'      => StoreFuse_Bridge_WC_Compat::features(),
             'health'        => $health,
         ];
+        $data = array_merge( $data, StoreFuse_Bridge_Multilingual::discovery() );
 
         if ( defined( 'STOREFUSE_BRIDGE_BUILD_ID' ) && STOREFUSE_BRIDGE_BUILD_ID !== '' ) {
             $data['build_id'] = (string) STOREFUSE_BRIDGE_BUILD_ID;

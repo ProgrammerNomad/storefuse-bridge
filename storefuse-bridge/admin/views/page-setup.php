@@ -8,6 +8,22 @@ $api_base = get_site_url() . '/wp-json/storefuse/v1';
 <div class="wrap sfb-admin">
     <h1><?php esc_html_e( 'StoreFuse - Setup', 'storefuse-bridge' ); ?></h1>
     <?php settings_errors( 'storefuse_bridge_settings' ); ?>
+    <?php $multilingual = StoreFuse_Bridge_Multilingual::discovery(); ?>
+    <div class="sfb-card">
+        <h2><?php esc_html_e( 'Store languages', 'storefuse-bridge' ); ?></h2>
+        <?php if ( $multilingual['languages'] === null ) : ?>
+            <p><?php esc_html_e( 'Install WPML and its WooCommerce integration to offer translated store content.', 'storefuse-bridge' ); ?></p>
+        <?php else : ?>
+            <p><?php echo esc_html( implode( ', ', array_column( $multilingual['languages']['items'], 'native_name' ) ) ); ?></p>
+            <p><?php echo esc_html( sprintf( __( 'Default language: %s', 'storefuse-bridge' ), $multilingual['languages']['default'] ) ); ?></p>
+            <?php if ( ! $multilingual['languages']['ready'] ) : ?>
+                <p><?php esc_html_e( 'Complete WPML language setup, activate its WooCommerce integration, and set Products to “only show translated items” before enabling the catalog language picker.', 'storefuse-bridge' ); ?></p>
+            <?php else : ?>
+                <p><?php esc_html_e( 'Translated catalog and storefront content are enabled. The app shows a language picker when two or more public languages are available.', 'storefuse-bridge' ); ?></p>
+            <?php endif; ?>
+            <p><?php esc_html_e( 'Translate StoreFuse copy in WPML String Translation under “StoreFuse storefront”. Cart and checkout language support require separate verification.', 'storefuse-bridge' ); ?></p>
+        <?php endif; ?>
+    </div>
 
     <form method="post" action="options.php">
         <?php settings_fields( 'storefuse_bridge_settings_group' ); ?>

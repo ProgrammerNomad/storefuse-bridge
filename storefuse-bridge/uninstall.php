@@ -22,6 +22,7 @@ if ( file_exists( $settings_file ) ) {
 delete_option( 'storefuse_bridge_version' );
 delete_option( 'storefuse_bridge_activated_at' );
 delete_option( 'storefuse_bridge_cache_keys' );
+delete_option( 'sfb_wpml_strings_hash' );
 
 // Flush any remaining transients using the sfb_ prefix
 global $wpdb;

@@ -12,6 +12,9 @@ class StoreFuse_Bridge_Cache {
     private const PREFIX = 'sfb_content_';
 
     private static function key( string $key ): string {
+        if ( class_exists( 'StoreFuse_Bridge_Multilingual' ) ) {
+            $key = StoreFuse_Bridge_Multilingual::cache_key( $key );
+        }
         $generation = (string) get_option( 'sfb_content_generation', '0' );
         return self::PREFIX . $generation . '_' . md5( $key );
     }
@@ -73,7 +76,7 @@ class StoreFuse_Bridge_Cache {
                 self::invalidate_navigation();
                 break;
             case 'homepage':
-                self::delete( self::homepage_key() );
+                self::flush_all();
                 break;
             case 'search':
                 // Search reads live product data; bust product list caches.
@@ -109,7 +112,7 @@ class StoreFuse_Bridge_Cache {
      * Cache key for a product. Invalidated by woocommerce_update_product hook.
      */
     public static function product_key( string $slug ): string {
-        return 'product_' . sanitize_key( $slug );
+        return 'product_v2_' . md5( rawurldecode( $slug ) );
     }
 
     /**
@@ -118,6 +121,8 @@ class StoreFuse_Bridge_Cache {
      * @param array $params Query params (sorted before hashing for consistency)
      */
     public static function products_list_key( array $params ): string {
+        // The resolved scope, not untrusted query input, defines the language partition.
+        unset( $params['lang'] );
         ksort( $params );
         return 'products_' . md5( serialize( $params ) );
     }
@@ -126,7 +131,7 @@ class StoreFuse_Bridge_Cache {
      * Cache key for category data.
      */
     public static function category_key( string $slug ): string {
-        return 'cat_' . sanitize_key( $slug );
+        return 'cat_v2_' . md5( rawurldecode( $slug ) );
     }
 
     /**
@@ -191,12 +196,10 @@ class StoreFuse_Bridge_Cache {
     }
 
     public static function invalidate_settings(): void {
-        self::delete( self::settings_key() );
-        self::delete( self::homepage_key() );
+        self::flush_all(); // Includes every translated settings/homepage variant.
     }
 
     public static function invalidate_navigation(): void {
-        self::delete( self::navigation_key() );
-        self::delete( self::settings_key() ); // settings includes nav
+        self::flush_all(); // Settings also embeds navigation; invalidate every language.
     }
 }
